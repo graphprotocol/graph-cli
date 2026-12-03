@@ -184,7 +184,7 @@ describe('Schema code generator', { concurrent: true }, () => {
             params: [new Param('value', new NullableType(new NamedType('string')))],
             returnType: undefined,
             body: `
-              if (!value) {
+              if (value === null) {
                 this.unset('description')
               } else {
                 this.set('description', Value.fromString(<string>value))
