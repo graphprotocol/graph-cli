@@ -227,10 +227,20 @@ export default class Compiler {
     sourceDir: string,
     targetDir: string,
     spinner: Spinner,
+    writtenFiles: Map<string, string>,
   ) {
     const absoluteSourceFile = path.resolve(sourceDir, maybeRelativeFile);
-    const baseName = path.basename(absoluteSourceFile);
-    const targetFile = path.join(targetDir, baseName);
+    const { base, name, ext } = path.parse(absoluteSourceFile);
+    let targetFile = path.join(targetDir, base);
+    let suffix = 2;
+    // Use a distinct path for each source, including on case-insensitive filesystems.
+    while (
+      writtenFiles.has(targetFile.toLowerCase()) &&
+      writtenFiles.get(targetFile.toLowerCase()) !== absoluteSourceFile
+    ) {
+      targetFile = path.join(targetDir, `${name}-${suffix++}${ext}`);
+    }
+    writtenFiles.set(targetFile.toLowerCase(), absoluteSourceFile);
     step(spinner, 'Write subgraph file', this.displayPath(targetFile));
     fs.mkdirsSync(path.dirname(targetFile));
     fs.writeFileSync(targetFile, data);
@@ -510,6 +520,7 @@ export default class Compiler {
       async spinner => {
         // Add debug log for initial subgraph state
         compilerDebug('Initial subgraph state:', subgraph.toJS());
+        const writtenFiles = new Map<string, string>();
 
         // Copy schema and update its path
         subgraph = subgraph.updateIn(['schema', 'file'], schemaFile => {
@@ -559,6 +570,7 @@ export default class Compiler {
                         this.sourceDir,
                         this.subgraphDir(this.options.outputDir, dataSource),
                         spinner,
+                        writtenFiles,
                       ),
                     );
                   }),
@@ -582,6 +594,7 @@ export default class Compiler {
                         this.sourceDir,
                         this.subgraphDir(this.options.outputDir, dataSource),
                         spinner,
+                        writtenFiles,
                       ),
                     );
                   }),
@@ -632,6 +645,7 @@ export default class Compiler {
                               this.sourceDir,
                               this.subgraphDir(this.options.outputDir, template),
                               spinner,
+                              writtenFiles,
                             ),
                           );
                         }),
