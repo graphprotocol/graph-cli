@@ -541,7 +541,7 @@ Suggestion: add an '!' to the member type of the List, change from '[${baseType}
       this.set('${name}', ${typesCodegen.valueFromAsc(`value`, fieldValueType)})
     `;
     const setNullable = `
-      if (!value) {
+      if (value === null) {
         this.unset('${name}')
       } else {
         this.set('${name}', ${typesCodegen.valueFromAsc(
